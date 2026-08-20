@@ -1,0 +1,10 @@
+.env
+config/selectors.yaml
+state.json
+__pycache__/
+*.pyc
+.venv/
+venv/
+playwright-report/
+test-results/
+*.log

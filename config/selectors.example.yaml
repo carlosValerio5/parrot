@@ -1,0 +1,29 @@
+# Copy this file to config/selectors.yaml and fill in the real CSS selectors
+# for your school portal. config/selectors.yaml is gitignored since portal
+# structure can be considered semi-sensitive; selectors themselves aren't
+# secret, but keep this local anyway to avoid coupling the public repo to
+# your specific school's markup.
+#
+# Use `scripts/find_selectors.sh` (playwright codegen) to discover these by
+# clicking through the login + calendar flow once in a real browser.
+
+login:
+  username_field: "#username"
+  password_field: "#password"
+  submit_button: "button[type=submit]"
+  # Optional: a selector that only appears once login succeeded, used to
+  # confirm the login worked before moving on.
+  success_indicator: ".dashboard"
+
+calendar:
+  # If the calendar isn't at PORTAL_CALENDAR_URL directly and requires a
+  # nav click first, set this. Otherwise leave null.
+  nav_link: null
+  # One element per assignment/event on the calendar.
+  assignment_item: ".calendar-event"
+  # Selectors *relative to* assignment_item.
+  title: ".event-title"
+  due_date: ".event-date"
+  course: ".event-course"
+  # strptime format matching the text found in due_date, e.g. "%m/%d/%Y"
+  date_format: "%m/%d/%Y"
