@@ -24,7 +24,8 @@ class Settings:
     email_to: str
     headless: bool
     state_file: Path
-    selectors: dict
+    fetch_method: str
+    selectors: dict | None
 
 
 def _require(name: str) -> str:
@@ -35,14 +36,18 @@ def _require(name: str) -> str:
 
 
 def load_settings() -> Settings:
-    selectors_path = ROOT / "config" / "selectors.yaml"
-    if not selectors_path.exists():
-        raise RuntimeError(
-            "config/selectors.yaml not found. Copy config/selectors.example.yaml "
-            "to config/selectors.yaml and fill in your portal's real selectors."
-        )
-    with open(selectors_path) as f:
-        selectors = yaml.safe_load(f)
+    fetch_method = os.environ.get("FETCH_METHOD", "playwright")
+
+    selectors = None
+    if fetch_method == "playwright":
+        selectors_path = ROOT / "config" / "selectors.yaml"
+        if not selectors_path.exists():
+            raise RuntimeError(
+                "config/selectors.yaml not found. Copy config/selectors.example.yaml "
+                "to config/selectors.yaml and fill in your portal's real selectors."
+            )
+        with open(selectors_path) as f:
+            selectors = yaml.safe_load(f)
 
     return Settings(
         portal_login_url=_require("PORTAL_LOGIN_URL"),
@@ -58,5 +63,6 @@ def load_settings() -> Settings:
         email_to=_require("EMAIL_TO"),
         headless=os.environ.get("HEADLESS", "true").lower() != "false",
         state_file=ROOT / os.environ.get("STATE_FILE", "state.json"),
+        fetch_method=fetch_method,
         selectors=selectors,
     )

@@ -1,6 +1,7 @@
 .env
 config/selectors.yaml
 state.json
+api_discovery.json
 __pycache__/
 *.pyc
 .venv/

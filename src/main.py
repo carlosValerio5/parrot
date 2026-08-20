@@ -1,9 +1,10 @@
 import logging
 from datetime import date
 
+from .api_client import fetch_assignments_via_api
 from .config import load_settings
 from .notifier import send_digest
-from .scraper import fetch_assignments
+from .scraper import fetch_assignments as fetch_assignments_via_playwright
 from .state import assignments_to_notify, load_state, record_notified, save_state
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -14,7 +15,12 @@ def main() -> None:
     settings = load_settings()
     today = date.today()
 
-    assignments = fetch_assignments(settings)
+    if settings.fetch_method == "api":
+        assignments = fetch_assignments_via_api(settings)
+    elif settings.fetch_method == "playwright":
+        assignments = fetch_assignments_via_playwright(settings)
+    else:
+        raise RuntimeError(f"Unknown FETCH_METHOD: {settings.fetch_method!r}")
     state = load_state(settings.state_file)
 
     to_notify = assignments_to_notify(assignments, state, settings.reminder_days_ahead, today)

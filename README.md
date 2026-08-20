@@ -4,13 +4,20 @@ Checks your school portal's calendar for pending homework and emails you a
 digest — new assignments immediately, and anything due soon as a repeated
 nag until it's done or past due.
 
-Built as a fallback-first Playwright scraper: it logs into the portal and
-scrapes the calendar DOM using selectors you configure yourself, since the
-portal is a custom system with no known public API. If you ever find that
-the portal calls an internal JSON API or offers an ICS/"subscribe to
-calendar" feed, prefer that instead — it'll be far more reliable than DOM
-scraping. This scaffold is deliberately structured so `src/scraper.py` is
-the only file you'd need to swap out for a lighter HTTP-based fetcher later.
+Two ways to fetch the calendar are supported, chosen with `FETCH_METHOD` in
+`.env`:
+
+- **`api`** (`src/api_client.py`) — a plain HTTP client hitting the
+  portal's internal calendar endpoint (or an ICS feed) directly. Lighter,
+  faster, and far more stable than DOM scraping. This is a template until
+  you fill in the real endpoint — use `scripts/find_api.py` to find it.
+- **`playwright`** (`src/scraper.py`, the default) — logs in and scrapes
+  the rendered calendar DOM using CSS selectors you configure. Works
+  regardless of whether the portal has an API, but is slower and more
+  brittle to redesigns.
+
+**Check for an API first** — it's worth a few minutes before relying on
+the DOM scraper long-term.
 
 ## Setup
 
@@ -34,31 +41,52 @@ the only file you'd need to swap out for a lighter HTTP-based fetcher later.
    [App Password](https://myaccount.google.com/apppasswords), not your real
    password). `.env` is gitignored — never commit it.
 
-3. **Find your portal's CSS selectors**
-
-   Since this is a custom portal, you need to tell the scraper where the
-   login form fields and calendar assignment entries live in the DOM:
+3. **Fill in just the login selectors**
 
    ```bash
    cp config/selectors.example.yaml config/selectors.yaml
    ./scripts/find_selectors.sh https://portal.example-school.edu/login
    ```
 
-   This opens a real browser and Playwright's recorder. Log in and click
-   into the calendar as you normally would — the recorder prints the
-   selectors it sees. Copy the relevant ones into `config/selectors.yaml`
-   (see comments in `config/selectors.example.yaml` for what each key
-   means). `config/selectors.yaml` is also gitignored so this public repo
-   never carries your school's specific markup.
+   This opens a real browser and Playwright's recorder. Log in as you
+   normally would — the recorder prints the selectors it sees. Copy the
+   `username_field`/`password_field`/`submit_button` ones into the
+   `login:` section of `config/selectors.yaml`. You need these regardless
+   of which fetch method you end up using, so do this part either way.
+   `config/selectors.yaml` is gitignored so this public repo never carries
+   your school's specific markup.
 
-4. **Test it**
+4. **Check whether there's an API before scraping the DOM**
+
+   ```bash
+   HEADLESS=false python -m scripts.find_api
+   ```
+
+   This logs in, loads the calendar, and reports:
+   - any `.ics`/`webcal://` calendar feed link on the page (best case — a
+     single authenticated `GET` replaces the scraper entirely), and
+   - any JSON XHR/fetch responses seen while the calendar loads, written
+     in full to `api_discovery.json` (gitignored) for you to inspect.
+
+   If you find a usable JSON endpoint or ICS feed, implement
+   `src/api_client.py` against it and set `FETCH_METHOD=api` in `.env` —
+   skip straight to step 6. Otherwise, fall back to the DOM scraper below.
+
+5. **Fill in the rest of the DOM selectors (fallback path)**
+
+   Re-run `./scripts/find_selectors.sh` and click through into the
+   calendar this time, then fill in the `calendar:` section of
+   `config/selectors.yaml` (see comments in
+   `config/selectors.example.yaml` for what each key means).
+
+6. **Test it**
 
    ```bash
    HEADLESS=false python -m src.main
    ```
 
    Run with `HEADLESS=false` the first few times so you can watch it
-   navigate and confirm the selectors actually match.
+   navigate and confirm the selectors (or API call) actually work.
 
 ## Scheduling
 
