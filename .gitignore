@@ -2,6 +2,7 @@
 config/selectors.yaml
 state.json
 api_discovery.json
+codegen_output.py
 __pycache__/
 *.pyc
 .venv/
